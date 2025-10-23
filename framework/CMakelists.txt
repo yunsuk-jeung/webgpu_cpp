@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.22)
+
+file(GLOB_RECURSE FRAMEWORK_SOURCES
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.c
+)
+
+add_library(wgpub STATIC ${FRAMEWORK_SOURCES})
+
+target_include_directories(wgpub
+  PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}
+)

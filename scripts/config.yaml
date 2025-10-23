@@ -1,0 +1,32 @@
+libraries:
+  # - name: dawn
+  #   path: external/dawn
+  #   build_types:
+  #     - Debug
+  #     - Release
+  #   # --- 네이티브 빌드용 ---
+  #   cmake_options:
+  #     - -DDAWN_FETCH_DEPENDENCIES=ON
+  #     - -DDAWN_BUILD_SAMPLES=OFF
+  #     - -DDAWN_ENABLE_INSTALL=ON
+  #   install_prefix: lib/dawn
+  #   # --- Emscripten 빌드용 ---
+
+  - name: sdl
+    path: external/SDL
+    build_types:
+      - Debug
+      - Release
+    # --- 네이티브 빌드용 ---
+    cmake_options:
+      - -DSDL_SHARED=OFF
+      - -DSDL_STATIC=ON
+      - -DSDL_TEST=OFF
+      - -DSDL_DISABLE_INSTALL_MAN=ON
+    install_prefix: lib/sdl
+    # --- Emscripten 빌드용 ---
+    emscripten_cmake_options:
+      # - -DSDL_PTHREADS=ON # Emscripten 스레드 지원
+      - -DSDL_TEST=OFF
+      # ... 기타 Emscripten용 SDL 플래그
+    emscripten_install_prefix: lib/sdl_em
