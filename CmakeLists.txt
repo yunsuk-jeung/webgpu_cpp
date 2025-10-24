@@ -67,10 +67,12 @@ if(BUILD_EXAMPLES)
       )
       target_link_libraries(${example} PRIVATE
         sdl
+        wgpub
       )
     else()
       target_link_libraries(${example} PRIVATE
         sdl
+        wgpub
         dawn::webgpu_dawn
       )
     endif()

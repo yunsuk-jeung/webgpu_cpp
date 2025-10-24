@@ -1,0 +1,46 @@
+
+# This is only meant to be included as a subdirectory in another project.
+# It assumes that targets 'SDL3' and 'webgpu' exist.
+# Look at examples/CMakeLists.txt to see how to use it in a project.
+project(wgpu_sdl3 LANGUAGES C CXX OBJCXX)
+# The wgpu_sdl3 target
+add_library(wgpu_sdl3 STATIC
+  wgpu_sdl3.c
+  wgpu_sdl3.cpp
+  wgpu_sdl3.mm
+)
+
+target_include_directories(wgpu_sdl3 PUBLIC .)
+target_link_libraries(wgpu_sdl3 PUBLIC SDL3::SDL3 dawn::webgpu_dawn)
+
+if(APPLE)
+  set_source_files_properties(wgpu_sdl3.mm PROPERTIES LANGUAGE OBJCXX)
+  target_link_libraries(wgpu_sdl3 PRIVATE
+    "-framework Metal"
+    "-framework QuartzCore"
+    "-framework IOKit"
+    "-framework CoreVideo"
+  )
+
+  if(IOS)
+    target_link_libraries(wgpu_sdl3 PRIVATE "-framework UIKit")
+  else()
+    target_link_libraries(wgpu_sdl3 PRIVATE "-framework Cocoa")
+  endif()
+endif()
+
+# if(APPLE)
+#   set_source_files_properties(utils_metal.mm PROPERTIES LANGUAGE OBJCXX)
+
+#   target_link_libraries(wgpu_sdl3 PRIVATE
+#     "-framework CoreVideo"
+#     "-framework IOKit"
+#     "-framework QuartzCore"
+#   )
+
+#   if(IOS)
+#     target_link_libraries(wgpu_sdl3 PRIVATE "-framework UIKit")
+#   else()
+#     target_link_libraries(wgpu_sdl3 PRIVATE "-framework Cocoa")
+#   endif()
+# endif()
