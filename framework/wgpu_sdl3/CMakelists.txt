@@ -1,21 +1,40 @@
-
-# This is only meant to be included as a subdirectory in another project.
-# It assumes that targets 'SDL3' and 'webgpu' exist.
-# Look at examples/CMakeLists.txt to see how to use it in a project.
 project(wgpu_sdl3 LANGUAGES C CXX OBJCXX)
-# The wgpu_sdl3 target
-add_library(wgpu_sdl3 STATIC
+
+add_library(${PROJECT_NAME} STATIC
   wgpu_sdl3.c
   wgpu_sdl3.cpp
-  wgpu_sdl3.mm
 )
 
-target_include_directories(wgpu_sdl3 PUBLIC .)
-target_link_libraries(wgpu_sdl3 PUBLIC SDL3::SDL3 dawn::webgpu_dawn)
+target_include_directories(${PROJECT_NAME} PUBLIC .)
 
-if(APPLE)
+#
+# Platform-specific sources
+#
+if(APPLE AND NOT EMSCRIPTEN)
+  target_sources(${PROJECT_NAME} PRIVATE wgpu_sdl3.mm)
   set_source_files_properties(wgpu_sdl3.mm PROPERTIES LANGUAGE OBJCXX)
-  target_link_libraries(wgpu_sdl3 PRIVATE
+endif()
+
+#
+# Platform-specific link libraries
+#
+if(EMSCRIPTEN)
+  target_link_options(${PROJECT_NAME} PRIVATE
+    "--use-port=emdawnwebgpu"
+  )
+  target_link_libraries(${PROJECT_NAME} PUBLIC sdl)
+else()
+  target_link_libraries(${PROJECT_NAME} PUBLIC
+    sdl
+    dawn::webgpu_dawn
+  )
+endif()
+
+#
+# Apple frameworks (Metal path)
+#
+if(APPLE AND NOT EMSCRIPTEN)
+  target_link_libraries(${PROJECT_NAME} PRIVATE
     "-framework Metal"
     "-framework QuartzCore"
     "-framework IOKit"
@@ -23,24 +42,27 @@ if(APPLE)
   )
 
   if(IOS)
-    target_link_libraries(wgpu_sdl3 PRIVATE "-framework UIKit")
+    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework UIKit")
   else()
-    target_link_libraries(wgpu_sdl3 PRIVATE "-framework Cocoa")
+    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework Cocoa")
   endif()
 endif()
 
-# if(APPLE)
-#   set_source_files_properties(utils_metal.mm PROPERTIES LANGUAGE OBJCXX)
+#
+# Optional: warning level
+#
+if(MSVC)
+  target_compile_options(${PROJECT_NAME} PRIVATE /W4)
+else()
+  target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -pedantic)
+endif()
 
-#   target_link_libraries(wgpu_sdl3 PRIVATE
-#     "-framework CoreVideo"
-#     "-framework IOKit"
-#     "-framework QuartzCore"
-#   )
-
-#   if(IOS)
-#     target_link_libraries(wgpu_sdl3 PRIVATE "-framework UIKit")
-#   else()
-#     target_link_libraries(wgpu_sdl3 PRIVATE "-framework Cocoa")
-#   endif()
-# endif()
+#
+# Optional: Xcode GPU debugging
+#
+if(XCODE)
+  set_target_properties(${PROJECT_NAME} PROPERTIES
+    XCODE_GENERATE_SCHEME ON
+    XCODE_SCHEME_ENABLE_GPU_FRAME_CAPTURE_MODE "Metal"
+  )
+endif()

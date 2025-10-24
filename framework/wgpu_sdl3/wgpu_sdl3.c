@@ -41,11 +41,11 @@
 #include <SDL3/SDL.h>
 
 WGPUSurface SDL_GetWGPUSurface(WGPUInstance instance, SDL_Window* window) {
-  SDL_PropertiesID props = SDL_GetWindowProperties(window);
 #if defined(SDL_PLATFORM_MACOS) || defined(SDL_PLATFORM_IOS)
   return SDL_GetWGPUSurface_Apple(instance, window);
 
 #elif defined(SDL_PLATFORM_LINUX)
+  SDL_PropertiesID props = SDL_GetWindowProperties(window);
   if (SDL_strcmp(SDL_GetCurrentVideoDriver(), "x11") == 0) {
     void*    x11_display = SDL_GetPointerProperty(props,
                                                SDL_PROP_WINDOW_X11_DISPLAY_POINTER,
@@ -96,6 +96,7 @@ WGPUSurface SDL_GetWGPUSurface(WGPUInstance instance, SDL_Window* window) {
     return wgpuInstanceCreateSurface(instance, &surfaceDescriptor);
   }
 #elif defined(SDL_PLATFORM_WIN32)
+  SDL_PropertiesID props = SDL_GetWindowProperties(window);
   {
     HWND hwnd = (HWND)SDL_GetPointerProperty(props,
                                              SDL_PROP_WINDOW_WIN32_HWND_POINTER,
@@ -117,8 +118,10 @@ WGPUSurface SDL_GetWGPUSurface(WGPUInstance instance, SDL_Window* window) {
     return wgpuInstanceCreateSurface(instance, &surfaceDescriptor);
   }
 #elif defined(__EMSCRIPTEN__)
+  (void)window;
   {
 #ifdef WEBGPU_BACKEND_EMDAWNWEBGPU
+
     WGPUEmscriptenSurfaceSourceCanvasHTMLSelector fromCanvasHTMLSelector;
     fromCanvasHTMLSelector.chain
       .sType = WGPUSType_EmscriptenSurfaceSourceCanvasHTMLSelector;
@@ -140,4 +143,4 @@ WGPUSurface SDL_GetWGPUSurface(WGPUInstance instance, SDL_Window* window) {
   //TODO: See SDL_syswm.h for other possible enum values!
 #error "Unsupported WGPU_TARGET"
 #endif
-};
+}

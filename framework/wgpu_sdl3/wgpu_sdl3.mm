@@ -35,7 +35,7 @@ WGPUSurface SDL_GetWGPUSurface_Apple(WGPUInstance instance, SDL_Window* window) 
 
     WGPUSurfaceDescriptor surfaceDescriptor = {};
     surfaceDescriptor.nextInChain = &fromMetalLayer.chain;
-    surfaceDescriptor.label       = (WGPUStringView){ nullptr, 0 };
+    surfaceDescriptor.label       = { nullptr, 0 };
     return wgpuInstanceCreateSurface(instance, &surfaceDescriptor);
 #elif defined(SDL_PLATFORM_IOS)
 
@@ -59,7 +59,7 @@ WGPUSurface SDL_GetWGPUSurface_Apple(WGPUInstance instance, SDL_Window* window) 
 
     WGPUSurfaceDescriptor surfaceDescriptor;
     surfaceDescriptor.nextInChain = &fromMetalLayer.chain;
-    surfaceDescriptor.label       = (WGPUStringView){NULL, WGPU_STRLEN};
+    surfaceDescriptor.label       = {NULL, WGPU_STRLEN};
 
     return wgpuInstanceCreateSurface(instance, &surfaceDescriptor);
 #endif

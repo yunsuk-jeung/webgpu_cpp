@@ -3,31 +3,31 @@ project(webgpu-examples)
 set(CMAKE_CXX_STANDARD 20)
 
 
-add_library(sdl INTERFACE)
-if(EMSCRIPTEN)
-  # if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-  #   # list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/sdl_em/debug/lib/cmake/SDL3")
-  #   target_include_directories(sdl ${CMAKE_SOURCE_DIR}/lib/sdl_em/debug/include)
-  #   target_link_libraries(sdl ${CMAKE_SOURCE_DIR}/lib/sdl_em/debug/lib/libSDL3.a)
-  # else()
-  list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/sdl_em/lib/cmake/SDL3")
-  target_include_directories(sdl INTERFACE ${CMAKE_SOURCE_DIR}/lib/sdl_em/include)
-  target_link_libraries(sdl INTERFACE ${CMAKE_SOURCE_DIR}/lib/sdl_em/lib/libSDL3.a)
-  # endif()
+# add_library(sdl INTERFACE)
+# if(EMSCRIPTEN)
+#   # if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+#   #   # list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/sdl_em/debug/lib/cmake/SDL3")
+#   #   target_include_directories(sdl ${CMAKE_SOURCE_DIR}/lib/sdl_em/debug/include)
+#   #   target_link_libraries(sdl ${CMAKE_SOURCE_DIR}/lib/sdl_em/debug/lib/libSDL3.a)
+#   # else()
+#   list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/sdl_em/lib/cmake/SDL3")
+#   target_include_directories(sdl INTERFACE ${CMAKE_SOURCE_DIR}/lib/sdl_em/include)
+#   target_link_libraries(sdl INTERFACE ${CMAKE_SOURCE_DIR}/lib/sdl_em/lib/libSDL3.a)
+#   # endif()
 
-else()
-  if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/dawn/debug/lib/cmake/Dawn")
-    list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/sdl/debug/lib/cmake/SDL3")
-  else()
-    list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/dawn/release/lib/cmake/Dawn")
-    list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/sdl/release/lib/cmake/SDL3")
-  endif()
-  find_package(Threads REQUIRED)
-  find_package(Dawn REQUIRED)
-  find_package(SDL3 REQUIRED CONFIG)
-  target_link_libraries(sdl INTERFACE SDL3::SDL3)
-endif()
+# else()
+#   if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+#     list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/dawn/debug/lib/cmake/Dawn")
+#     list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/sdl/debug/lib/cmake/SDL3")
+#   else()
+#     list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/dawn/release/lib/cmake/Dawn")
+#     list(APPEND CMAKE_PREFIX_PATH "${CMAKE_SOURCE_DIR}/lib/sdl/release/lib/cmake/SDL3")
+#   endif()
+#   find_package(Threads REQUIRED)
+#   find_package(Dawn REQUIRED)
+#   find_package(SDL3 REQUIRED CONFIG)
+#   target_link_libraries(sdl INTERFACE SDL3::SDL3)
+# endif()
 
 
 option(BUILD_EXAMPLES "Build example programs" ON)
@@ -57,8 +57,8 @@ if(BUILD_EXAMPLES)
         XCODE_SCHEME_ENABLE_GPU_FRAME_CAPTURE_MODE "Metal"
       )
     endif()
+
     if(EMSCRIPTEN)
-      message(asdfasdfasdf)
       set_target_properties(${example} PROPERTIES SUFFIX ".html")
       target_link_options(${example} PRIVATE
         "-sASYNCIFY=1"
@@ -66,14 +66,11 @@ if(BUILD_EXAMPLES)
         # "-sUSE_PTHREADS=1"
       )
       target_link_libraries(${example} PRIVATE
-        sdl
         wgpub
       )
     else()
       target_link_libraries(${example} PRIVATE
-        sdl
         wgpub
-        dawn::webgpu_dawn
       )
     endif()
   endforeach()
