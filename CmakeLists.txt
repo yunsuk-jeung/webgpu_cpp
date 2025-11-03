@@ -34,6 +34,10 @@ option(BUILD_EXAMPLES "Build example programs" ON)
 
 add_subdirectory(framework)
 
+if(EMSCRIPTEN)
+  add_subdirectory(external/dawn EXCLUDE_FROM_ALL)
+endif()
+
 if(BUILD_EXAMPLES)
   add_subdirectory(examples)
 
@@ -57,18 +61,22 @@ if(BUILD_EXAMPLES)
         XCODE_SCHEME_ENABLE_GPU_FRAME_CAPTURE_MODE "Metal"
       )
     endif()
-
     if(EMSCRIPTEN)
       set_target_properties(${example} PROPERTIES SUFFIX ".html")
-      target_link_options(${example} PRIVATE
-        "-sASYNCIFY=1"
-        "--use-port=emdawnwebgpu"
-        # "-sUSE_PTHREADS=1"
-      )
-      target_link_libraries(${example} PRIVATE
-        wgpub
-      )
+      target_link_libraries(${example} PRIVATE emdawnwebgpu_cpp wgpub)
+      target_link_options(${example} PRIVATE "-sASYNCIFY=1")
     else()
+      # if(EMSCRIPTEN)
+      #   set_target_properties(${example} PROPERTIES SUFFIX ".html")
+      #   target_link_options(${example} PRIVATE
+      #     "-sASYNCIFY=1"
+      #     "--use-port=emdawnwebgpu"
+      #     # "-sUSE_PTHREADS=1"
+      #   )
+      #   target_link_libraries(${example} PRIVATE
+      #     wgpub
+      #   )
+      # else()
       target_link_libraries(${example} PRIVATE
         wgpub
       )

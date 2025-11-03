@@ -32,13 +32,39 @@
 
 #include "wgpu_sdl3.h"
 
-#include <webgpu/webgpu_cpp.h>
+//#if defined(__EMSCRIPTEN__)
+//#include <emscripten.h>
+//std::unique_ptr<wgpu::ChainedStruct, void (*)(wgpu::ChainedStruct*)>
+//SetupWindowAndGetSurfaceDescriptor(SDL_Window* window) {
+//  (void)window;
+
+//EM_ASM({self.specialHTMLTargets && (specialHTMLTargets["!canvas"] = Module.canvas)});
+//wgpu::EmscriptenSurfaceSourceCanvasHTMLSelector*
+//  desc = new wgpu::EmscriptenSurfaceSourceCanvasHTMLSelector();
+////Map "!canvas" CSS selector to the canvas held in the Module.canvas object.
+//desc->selector = "canvas";
+//return {desc, [](wgpu::ChainedStruct* desc) {
+//          delete reinterpret_cast<wgpu::EmscriptenSurfaceSourceCanvasHTMLSelector*>(
+//            desc);
+//        }};
+//}
+//#endif
 
 namespace wgpub {
 namespace sdl3 {
 wgpu::Surface getWGPUSurface(wgpu::Instance instance, SDL_Window* window) {
+  //#if defined(__EMSCRIPTEN__)
+
+  //auto chainedDescriptor = SetupWindowAndGetSurfaceDescriptor(window);
+
+  //wgpu::SurfaceDescriptor descriptor;
+  //descriptor.nextInChain = chainedDescriptor.get();
+  //wgpu::Surface surface  = instance.CreateSurface(&descriptor);
+  //return surface;
+  //#else
   WGPUSurface surface = SDL_GetWGPUSurface(instance.Get(), window);
   return surface;
+  //#endif
 }
 };  //namespace sdl3
 };  //namespace wgpub

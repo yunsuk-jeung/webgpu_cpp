@@ -1,95 +1,148 @@
-#include <cstdio>
+#include <iostream>
+
 #include <SDL3/SDL.h>
-#include <webgpu/webgpu.h>
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/emscripten.h>
+#endif
+#include <dawn/webgpu_cpp_print.h>
+#include <webgpu/webgpu_cpp.h>
 
 #include "wgpu_sdl3.h"
 
-//static void onDeviceLost(WGPUDevice,
-//                         WGPUDeviceLostReason reason,
-//                         const char*          msg,
-//                         void*) {
-//  std::fprintf(stderr, "[DeviceLost] reason=%d msg=%s\n", reason, msg ? msg : "");
-//}
-//static void onUncapturedError(WGPUDevice, WGPUErrorType type, const char* msg, void*) {
-//  std::fprintf(stderr, "[WGPUError] type=%d msg=%s\n", type, msg ? msg : "");
-//}
+//wgpu objects
+wgpu::Instance instance{nullptr};
+wgpu::Adapter  adapter{nullptr};
+wgpu::Device   device{nullptr};
 
+wgpu::Surface       surface{nullptr};
+wgpu::TextureFormat format;
+
+wgpu::RenderPipeline pipeline;
+
+const uint32_t kWidth  = 512;
+const uint32_t kHeight = 512;
+
+const char shaderCode[] = R"(
+    @vertex fn vertexMain(@builtin(vertex_index) i : u32) ->
+      @builtin(position) vec4f {
+        const pos = array(vec2f(0, 1), vec2f(-1, -1), vec2f(1, -1));
+        return vec4f(pos[i], 0, 1);
+    }
+    @fragment fn fragmentMain() -> @location(0) vec4f {
+        return vec4f(1, 0, 0, 1);
+    }
+)";
+
+void Render() {
+  wgpu::SurfaceTexture surfaceTexture;
+  surface.GetCurrentTexture(&surfaceTexture);
+
+  wgpu::RenderPassColorAttachment attachment{.view = surfaceTexture.texture.CreateView(),
+                                             .loadOp  = wgpu::LoadOp::Clear,
+                                             .storeOp = wgpu::StoreOp::Store};
+
+  wgpu::RenderPassDescriptor renderpass{.colorAttachmentCount = 1,
+                                        .colorAttachments     = &attachment};
+
+  wgpu::CommandEncoder    encoder = device.CreateCommandEncoder();
+  wgpu::RenderPassEncoder pass    = encoder.BeginRenderPass(&renderpass);
+  pass.SetPipeline(pipeline);
+  pass.Draw(3);
+  pass.End();
+  wgpu::CommandBuffer commands = encoder.Finish();
+  device.GetQueue().Submit(1, &commands);
+}
 int main(int, char**) {
+  //Instance
+  static const auto        kTimedWaitAny = wgpu::InstanceFeatureName::TimedWaitAny;
+  wgpu::InstanceDescriptor instanceDecriptor{.requiredFeatureCount = 1,
+                                             .requiredFeatures     = &kTimedWaitAny};
+  instance = wgpu::CreateInstance(&instanceDecriptor);
+
+  //Adapter
+  adapter = nullptr;
+  wgpu::Future
+    f1 = instance.RequestAdapter(nullptr,
+                                 wgpu::CallbackMode::WaitAnyOnly,
+                                 [](wgpu::RequestAdapterStatus status,
+                                    wgpu::Adapter              a,
+                                    wgpu::StringView           message) {
+                                   if (status != wgpu::RequestAdapterStatus::Success) {
+                                     std::cout << "RequestAdapter: " << message << "\n";
+                                     exit(0);
+                                   }
+                                   adapter = std::move(a);
+                                 });
+
+  instance.WaitAny(f1, UINT64_MAX);
+
+  ////Device + Queue
+  wgpu::DeviceDescriptor desc;
+  desc.SetUncapturedErrorCallback(
+    [](const wgpu::Device&, wgpu::ErrorType errorType, wgpu::StringView message) {
+      std::cout << "Error: " << errorType << " - message: " << message << "\n";
+    });
+
+  wgpu::Future f2 = adapter.RequestDevice(&desc,
+                                          wgpu::CallbackMode::WaitAnyOnly,
+                                          [](wgpu::RequestDeviceStatus status,
+                                             wgpu::Device              d,
+                                             wgpu::StringView          message) {
+                                            if (status
+                                                != wgpu::RequestDeviceStatus::Success) {
+                                              std::cout << "RequestDevice: " << message
+                                                        << "\n";
+                                              exit(0);
+                                            }
+                                            device = std::move(d);
+                                          });
+  instance.WaitAny(f2, UINT64_MAX);
+
   //SDL Init
   SDL_Init(SDL_INIT_VIDEO);
   SDL_Window* window = SDL_CreateWindow("WebGPU Modern Clear",
-                                        800,
-                                        600,
+                                        kWidth,
+                                        kHeight,
                                         SDL_WINDOW_RESIZABLE);
-
-  //Instance
-  WGPUInstance instance = wgpuCreateInstance(nullptr);
-
-  //Surface (canvas="#canvas"는 Emscripten 기본 캔버스)
-  WGPUSurface surface = SDL_GetWGPUSurface(instance, window);
-
-  ////Adapter
-  //WGPUAdapter adapter = nullptr;
-  //{
-  //  struct Ctx {
-  //    WGPUAdapter adapter;
-  //    bool        done;
-  //  } ctx{};
-  //  auto callback =
-  //    [](WGPURequestAdapterStatus status, WGPUAdapter adapter, const char*, void* ud) {
-  //      auto* c = (Ctx*)ud;
-  //      if (status == WGPURequestAdapterStatus_Success)
-  //        c->adapter = adapter;
-  //      c->done = true;
-  //    };
-  //  WGPURequestAdapterOptions opts{};
-  //  opts.compatibleSurface = surface;
-  //  wgpuInstanceRequestAdapter(instance, &opts, callback, &ctx);
-  //  while (!ctx.done) SDL_Delay(1);
-  //  adapter = ctx.adapter;
-  //}
-
-  ////Device + Queue
-  //WGPUDevice device = nullptr;
-  //WGPUQueue  queue  = nullptr;
-  //{
-  //  struct Ctx {
-  //    WGPUDevice device;
-  //    bool       done;
-  //  } ctx{};
-  //  auto callback =
-  //    [](WGPURequestDeviceStatus status, WGPUDevice device, const char*, void* ud) {
-  //      auto* c = (Ctx*)ud;
-  //      if (status == WGPURequestDeviceStatus_Success)
-  //        c->device = device;
-  //      c->done = true;
-  //    };
-  //  WGPUDeviceDescriptor devDesc{};
-  //  wgpuAdapterRequestDevice(adapter, &devDesc, callback, &ctx);
-  //  while (!ctx.done) SDL_Delay(1);
-  //  device = ctx.device;
-  //  queue  = wgpuDeviceGetQueue(device);
-  //  wgpuDeviceSetDeviceLostCallback(device, onDeviceLost, nullptr);
-  //  wgpuDeviceSetUncapturedErrorCallback(device, onUncapturedError, nullptr);
-  //}
 
   //Surface Configuration
   uint32_t width = 800, height = 600;
   SDL_GetWindowSize(window, (int*)&width, (int*)&height);
 
-  //WGPUTextureFormat format           = wgpuSurfaceGetPreferredFormat(surface, adapter);
-  //auto              configureSurface = [&](uint32_t w, uint32_t h) {
-  //  WGPUSurfaceConfiguration cfg{};
-  //  cfg.device      = device;
-  //  cfg.format      = format;
-  //  cfg.usage       = WGPUTextureUsage_RenderAttachment;
-  //  cfg.width       = w;
-  //  cfg.height      = h;
-  //  cfg.presentMode = WGPUPresentMode_Fifo;
-  //  wgpuSurfaceConfigure(surface, &cfg);
-  //};
-  //configureSurface(width, height);
+  //Surface (canvas="#canvas" is Emscripten's basic canvas)
+  surface = wgpub::sdl3::getWGPUSurface(instance, window);
 
+  wgpu::SurfaceCapabilities capabilities;
+  surface.GetCapabilities(adapter, &capabilities);
+  format = capabilities.formats[0];
+
+  wgpu::SurfaceConfiguration config{.device = device,
+                                    .format = format,
+                                    .width  = kWidth,
+                                    .height = kHeight};
+  surface.Configure(&config);
+
+  //render pipeline
+  wgpu::ShaderSourceWGSL wgsl{
+    {.nextInChain = nullptr, .code = shaderCode}
+  };
+
+  wgpu::ShaderModuleDescriptor shaderModuleDescriptor{.nextInChain = &wgsl};
+  wgpu::ShaderModule shaderModule = device.CreateShaderModule(&shaderModuleDescriptor);
+
+  wgpu::ColorTargetState colorTargetState{.format = format};
+
+  wgpu::FragmentState fragmentState{.module      = shaderModule,
+                                    .targetCount = 1,
+                                    .targets     = &colorTargetState};
+
+  wgpu::RenderPipelineDescriptor descriptor{.vertex   = {.module = shaderModule},
+                                            .fragment = &fragmentState};
+  pipeline = device.CreateRenderPipeline(&descriptor);
+
+#if defined(__EMSCRIPTEN__)
+  emscripten_set_main_loop(Render, 0, false);
+#else
   bool running = true;
   while (running) {
     //SDL Event
@@ -97,48 +150,17 @@ int main(int, char**) {
     while (SDL_PollEvent(&e)) {
       if (e.type == SDL_EVENT_QUIT)
         running = false;
-      if (e.type == SDL_EVENT_WINDOW_RESIZED) {
-        int w, h;
-        SDL_GetWindowSize(window, &w, &h);
-        //configureSurface(w, h);
-      }
+      //if (e.type == SDL_EVENT_WINDOW_RESIZED) {
+      //  int w, h;
+      //  SDL_GetWindowSize(window, &w, &h);
+      //  //configureSurface(w, h);
+      //}
+      Render();
+      surface.Present();
+      instance.ProcessEvents();
     }
-
-    //WebGPU Acquire → Clear → Present (최신 방식)
-    WGPUSurfaceTexture st{};
-    wgpuSurfaceGetCurrentTexture(surface, &st);
-    //if (st.status != WGPUSurfaceGetCurrentTextureStatus_Success) {
-    //  continue;
-    //}
-
-    //WGPUTextureView view = wgpuTextureCreateView(st.texture, nullptr);
-
-    //WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(device, nullptr);
-
-    //WGPURenderPassColorAttachment color{};
-    //color.view       = view;
-    //color.loadOp     = WGPULoadOp_Clear;
-    //color.storeOp    = WGPUStoreOp_Store;
-    //color.clearValue = {0.05f, 0.05f, 0.08f, 1.0f};  //약한 블랙
-
-    //WGPURenderPassDescriptor rpDesc{};
-    //rpDesc.colorAttachmentCount = 1;
-    //rpDesc.colorAttachments     = &color;
-
-    //WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &rpDesc);
-    //wgpuRenderPassEncoderEnd(pass);
-
-    //WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, nullptr);
-    //wgpuQueueSubmit(queue, 1, &cmd);
-
-    //wgpuSurfacePresent(surface);
-
-    //wgpuRenderPassEncoderRelease(pass);
-    //wgpuCommandEncoderRelease(enc);
-    //wgpuCommandBufferRelease(cmd);
-    //wgpuTextureViewRelease(view);
-    //wgpuTextureRelease(st.texture);
   }
+#endif
 
   return 0;
 }

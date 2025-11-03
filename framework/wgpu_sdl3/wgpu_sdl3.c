@@ -32,12 +32,14 @@
 
 #include "wgpu_sdl3.h"
 
-#include <webgpu/webgpu.h>
-
 #if defined(SDL_PLATFORM_WIN32)
 #include <windows.h>
 #endif
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#endif
 
+#include <webgpu/webgpu.h>
 #include <SDL3/SDL.h>
 
 WGPUSurface SDL_GetWGPUSurface(WGPUInstance instance, SDL_Window* window) {
@@ -120,24 +122,22 @@ WGPUSurface SDL_GetWGPUSurface(WGPUInstance instance, SDL_Window* window) {
 #elif defined(__EMSCRIPTEN__)
   (void)window;
   {
-#ifdef WEBGPU_BACKEND_EMDAWNWEBGPU
-
     WGPUEmscriptenSurfaceSourceCanvasHTMLSelector fromCanvasHTMLSelector;
+
+    static const char* canvas = "canvas";
     fromCanvasHTMLSelector.chain
       .sType = WGPUSType_EmscriptenSurfaceSourceCanvasHTMLSelector;
-#else
-    WGPUSurfaceDescriptorFromCanvasHTMLSelector fromCanvasHTMLSelector;
-    fromCanvasHTMLSelector.chain
-      .sType = WGPUSType_SurfaceDescriptorFromCanvasHTMLSelector;
-#endif
     fromCanvasHTMLSelector.chain.next = NULL;
-    fromCanvasHTMLSelector.selector   = "canvas";
 
-    WGPUSurfaceDescriptor surfaceDescriptor;
-    surfaceDescriptor.nextInChain = &fromCanvasHTMLSelector.chain;
-    surfaceDescriptor.label       = NULL;
+    WGPUStringView view             = {.data = canvas, .length = strlen(canvas)};
+    fromCanvasHTMLSelector.selector = view;
 
-    return wgpuInstanceCreateSurface(instance, &surfaceDescriptor);
+    WGPUSurfaceDescriptor surface_desc;
+    surface_desc.nextInChain = &fromCanvasHTMLSelector.chain;
+
+    WGPUStringView descriptorLabel = {.data = NULL, .length = strlen(NULL)};
+    surface_desc.label             = descriptorLabel;
+    return wgpuInstanceCreateSurface(instance, &surface_desc);
   }
 #else
   //TODO: See SDL_syswm.h for other possible enum values!

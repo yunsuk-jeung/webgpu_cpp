@@ -19,10 +19,10 @@ endif()
 # Platform-specific link libraries
 #
 if(EMSCRIPTEN)
-  target_link_options(${PROJECT_NAME} PRIVATE
-    "--use-port=emdawnwebgpu"
-  )
-  target_link_libraries(${PROJECT_NAME} PUBLIC sdl)
+  # target_link_options(${PROJECT_NAME} PRIVATE
+  #   "--use-port=emdawnwebgpu"
+  # )
+  target_link_libraries(${PROJECT_NAME} PUBLIC sdl emdawnwebgpu_cpp)
 else()
   target_link_libraries(${PROJECT_NAME} PUBLIC
     sdl
